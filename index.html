@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KulitKita – Analisis & Rencana Perawatan Wajah</title>
+<meta name="claude:search" content="Aplikasi web analisis wajah: pindai wajah lewat kamera atau foto, perkirakan kondisi kulit (berminyak, berjerawat, kusam, kering, sensitif), koreksi hasil secara manual, lalu dapatkan rencana perawatan 7 hari dan rutinitas jangka panjang. Mirip skin analyzer atau skincare routine builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f8fd;--surface:#fff;--ink:#10263f;--muted:#52667d;--line:#d6e2ee;--accent:#0b63c5;--accent-ink:#fff;--soft:#e4f0fc;--warn:#d7263d;--warn-soft:#fde7ea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1624;--surface:#12243a;--ink:#e6f0fa;--muted:#98aec7;--line:#25405e;--accent:#5aa9ff;--accent-ink:#06182c;--soft:#173452;--warn:#ff8a98;--warn-soft:#3a1c24}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1624;--surface:#12243a;--ink:#e6f0fa;--muted:#98aec7;--line:#25405e;--accent:#5aa9ff;--accent-ink:#06182c;--soft:#173452;--warn:#ff8a98;--warn-soft:#3a1c24}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:800}
+h2{font-size:1.6rem;font-weight:800}h3{font-size:1.1rem;font-weight:600}
+p{margin:0 0 .8em;max-width:68ch}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 60px}
+header{padding:18px 0 4px}
+.brand{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;color:var(--warn);font-size:1.15rem}
+.steps{display:flex;gap:6px;margin:18px 0 26px;padding:0;list-style:none;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-block:8px}
+.steps li{flex:1;text-align:center;font-size:.8rem;padding:7px 2px;border-bottom:3px solid var(--line);color:var(--muted)}
+.steps li.on{border-color:var(--accent);color:var(--ink);font-weight:600}
+.steps li.done{border-color:var(--accent)}
+section.step{display:none}section.step.show{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.stage{position:relative;width:min(100%,340px);aspect-ratio:4/5;margin:0 auto 14px;background:var(--soft);border-radius:24px;overflow:hidden;display:grid;place-items:center}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage video{transform:scaleX(-1)}
+.oval{position:absolute;inset:8% 17%;border:3px dashed var(--accent);border-radius:50%;pointer-events:none}
+.hint{color:var(--muted);font-size:.9rem;text-align:center;padding:20px;position:relative}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:44px}
+button.alt,.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:focus-visible,summary:focus-visible,label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:.9rem;margin:12px 0}
+.cond{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;width:100%;text-align:left;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.cond[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-size:.95rem}
+.cond[aria-pressed=true] .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cond b{font-size:1.05rem}.cond small{grid-column:2;color:var(--muted);font-weight:400}
+.bar{grid-column:2;height:7px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.tag{font-size:.75rem;font-weight:600;color:var(--accent)}.tag.no{color:var(--warn)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+summary{cursor:pointer;padding:14px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::after{content:"+";color:var(--accent);font-size:1.3rem;line-height:1}
+details[open] summary::after{content:"–"}
+details>div{padding:0 16px 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.cols{grid-template-columns:1fr}.steps li{font-size:.7rem}}
+ul,ol{margin:.3em 0 .8em;padding-left:1.2em}li{margin-bottom:.35em}
+.pill{display:inline-block;background:var(--soft);border-radius:999px;padding:3px 12px;font-size:.85rem;margin:0 6px 6px 0}
+.lead{color:var(--muted);font-size:1.05rem}
+footer{color:var(--muted);font-size:.85rem;margin-top:30px}
+.printonly{display:none}
+@media print{body{--bg:#fff;--surface:#fff;--ink:#10263f;--muted:#52667d;--line:#d6e2ee;--soft:#e4f0fc;--warn-soft:#fde7ea;--accent:#0b63c5;--warn:#d7263d;background:#fff}.steps,.row,.pdftip,footer button{display:none!important}details{break-inside:avoid}body.printall .step{display:none}body.printall #s3,body.printall #s4{display:block}body.printall .printonly{display:block}body.printall #s4{break-before:page}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">✚ KulitKita</div></header>
+<div class="printonly"><h2>Rencana Perawatan Wajah</h2><p id="ph"></p></div>
+<ol class="steps" id="steps"><li class="on">Pindai</li><li>Koreksi</li><li>7 hari</li><li>Jangka panjang</li></ol>
+
+<!-- LANGKAH 1 -->
+<section class="step show" id="s1">
+<h1>Kenali kondisi kulitmu hari ini.</h1>
+<p class="lead">Pindai wajah lewat kamera atau unggah foto. Analisis berjalan di perangkatmu, foto tidak dikirim ke mana pun.</p>
+<div class="stage" id="stage"><div class="hint" id="hint">Pilih Buka kamera atau Unggah foto. Gunakan cahaya alami, tanpa makeup, rambut dari dahi.</div><div class="oval" id="oval" hidden></div></div>
+<div class="row">
+<button id="cam">Buka kamera</button>
+<button id="snap" hidden>Pindai sekarang</button>
+<label class="btn alt" style="display:inline-flex;align-items:center">Unggah foto<input id="file" type="file" accept="image/*" hidden></label>
+<button class="alt" id="manual">Lewati, pilih manual</button>
+</div>
+<p class="note" id="err" hidden></p>
+<p class="note">Hasil pindai hanya perkiraan dari warna dan kilap foto. Ini bukan diagnosis medis, dan kamu bisa mengoreksinya di langkah berikutnya.</p>
+</section>
+
+<!-- LANGKAH 2 -->
+<section class="step" id="s2">
+<h2>Cek hasilnya, lalu koreksi.</h2>
+<p class="lead" id="s2lead">Ketuk kondisi untuk menyalakan atau mematikannya. Tambahkan kondisi yang kamu alami tapi belum terdeteksi, misalnya jerawat.</p>
+<div id="conds"></div>
+<div class="row"><button class="alt" data-go="1">Pindai ulang</button><button id="mk" disabled>Buat rencana 7 hari</button></div>
+</section>
+
+<!-- LANGKAH 3 -->
+<section class="step" id="s3">
+<h2>Rencana perawatan 7 hari</h2>
+<p class="lead" id="planlead"></p>
+<div id="plan"></div>
+<div class="row"><button class="alt" data-go="2">Ubah kondisi</button><button class="alt" onclick="savePdf()">Simpan sebagai PDF</button><button data-go="4">Lihat rutinitas jangka panjang</button></div>
+<p class="note pdftip" hidden>Tekan <b>Ctrl+P</b> (Mac: <b>⌘+P</b>), lalu pilih Simpan sebagai PDF. Rencana 7 hari dan rutinitas jangka panjang akan masuk dalam satu dokumen.</p>
+</section>
+
+<!-- LANGKAH 4 -->
+<section class="step" id="s4">
+<h2>Rutinitas jangka panjang</h2>
+<p class="lead">Kulit butuh 28 hari untuk memperbarui lapisan luarnya. Hasil nyata datang dari konsistensi, bukan dari produk yang banyak.</p>
+<div id="long"></div>
+<div class="row"><button class="alt" data-go="3">Kembali ke 7 hari</button><button class="alt" onclick="savePdf()">Simpan sebagai PDF</button><button class="alt" onclick="window.scrollTo(0,0);go(1)">Mulai analisis baru</button></div>
+<p class="note pdftip" hidden>Tekan <b>Ctrl+P</b> (Mac: <b>⌘+P</b>), lalu pilih Simpan sebagai PDF. Rencana 7 hari dan rutinitas jangka panjang akan masuk dalam satu dokumen.</p>
+</section>
+<footer>Informasi ini bersifat edukasi umum. Jika kulitmu terasa nyeri, bernanah banyak, berbekas dalam, atau tidak membaik, periksakan ke dokter kulit.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const NAMES={jerawat:"Berjerawat",berminyak:"Berminyak",kusam:"Kusam",kering:"Kering",sensitif:"Sensitif / kemerahan",pori:"Komedo & pori besar",noda:"Bekas jerawat & flek"};
+const DESC={jerawat:"Benjolan, jerawat meradang atau bintik merah",berminyak:"Wajah cepat mengilap, terutama dahi dan hidung",kusam:"Warna tidak merata, tampak lelah dan kurang cerah",kering:"Terasa kencang, bersisik, atau kasar",sensitif:"Mudah merah, perih atau gatal saat memakai produk",pori:"Titik hitam dan pori terlihat jelas",noda:"Noda cokelat atau merah sisa jerawat"};
+const sel=new Set(),score={};let stream=null,cur=1;
+
+function go(n){cur=n;document.querySelectorAll(".step").forEach((e,i)=>e.classList.toggle("show",i+1===n));
+document.querySelectorAll("#steps li").forEach((e,i)=>{e.classList.toggle("on",i+1===n);e.classList.toggle("done",i+1<n)});
+if(n===2)renderConds();if(n===3)renderPlan();if(n===4)renderLong();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(+b.dataset.go)});
+
+/* ---------- Kamera & foto ---------- */
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$("#stage video");if(v)v.remove();$("#snap").hidden=true;$("#oval").hidden=true}
+function err(m){const e=$("#err");e.textContent=m;e.hidden=!m}
+$("#cam").onclick=async()=>{err("");try{
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+const v=document.createElement("video");v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;$("#stage").prepend(v);
+$("#hint").hidden=true;$("#oval").hidden=false;$("#snap").hidden=false}
+catch(x){err("Kamera tidak bisa dibuka di sini (izin ditolak atau tidak didukung). Gunakan Unggah foto atau pilih manual.")}};
+$("#snap").onclick=()=>{const v=$("#stage video");if(!v||!v.videoWidth)return;
+const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(v,0,0);
+stopCam();analyze(c)};
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{stopCam();analyze(im);URL.revokeObjectURL(im.src)};im.onerror=()=>err("Foto tidak bisa dibaca. Coba file JPG atau PNG lain.");im.src=URL.createObjectURL(f)};
+$("#manual").onclick=()=>{stopCam();Object.keys(score).forEach(k=>delete score[k]);sel.clear();go(2)};
+
+/* ---------- Analisis piksel (perkiraan) ---------- */
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+function analyze(src){const W=160,H=200,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});
+const sw=src.videoWidth||src.naturalWidth||src.width,sh=src.naturalHeight||src.height;const r=Math.min(sw/W,sh/H);const cw=W*r,ch=H*r;
+x.drawImage(src,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H);
+const d=x.getImageData(0,0,W,H).data;const Y=new Float32Array(W*H),RG=new Float32Array(W*H),ok=new Uint8Array(W*H);
+let n=0,sY=0,sRG=0,sS=0;
+for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i,p=k*4,R=d[p],G=d[p+1],B=d[p+2];
+const dx=(i-80)/58,dy=(j-100)/82;if(dx*dx+dy*dy>1)continue;
+const y=.299*R+.587*G+.114*B;if(!(R>G&&R>B*.9&&y>35&&y<252))continue;
+ok[k]=1;Y[k]=y;RG[k]=R-G;n++;sY+=y;sRG+=R-G;sS+=(Math.max(R,G,B)-Math.min(R,G,B))/(Math.max(R,G,B)||1)}
+if(n<1500){err("Wajah tidak terdeteksi jelas. Pastikan wajah mengisi bingkai oval dengan cahaya cukup, lalu coba lagi.");return}
+const mY=sY/n,mRG=sRG/n,mS=sS/n;let v=0,hl=0,sp=0,tex=0,tc=0,tz=0,tzn=0;
+for(let k=0;k<W*H;k++){if(!ok[k])continue;v+=(Y[k]-mY)**2;const hi=Y[k]>mY+32&&Y[k]>165;if(hi)hl++;if(RG[k]>mRG+20)sp++;
+if(ok[k+1]){tex+=Math.abs(Y[k]-Y[k+1]);tc++}
+const i=k%W,j=(k/W)|0;if(j>20&&j<105&&i>58&&i<102){tzn++;if(hi)tz++}}
+const sd=Math.sqrt(v/n),hlr=hl/n,spr=sp/n,txr=tex/tc,tzr=tzn?tz/tzn:0,out={};
+out.berminyak=clamp(hlr*550+tzr*350);
+out.jerawat=clamp(spr*420+(mRG>34?(mRG-34)*2:0));
+out.kusam=clamp((125-mY)*1.6+(26-sd)*2.2+(.32-mS)*90);
+out.kering=clamp(txr*9-hlr*250-8);
+out.sensitif=clamp((mRG-26)*4.5);
+out.pori=clamp(txr*7+hlr*120-12);
+out.noda=clamp(sd*1.4-10+spr*150);
+sel.clear();Object.keys(score).forEach(k=>delete score[k]);
+for(const k in out){score[k]=Math.round(out[k]);if(out[k]>=42)sel.add(k)}
+const st=$("#stage");st.querySelectorAll("canvas,video").forEach(e=>e.remove());c.style.cssText="";st.prepend(c);$("#hint").hidden=true;$("#oval").hidden=false;
+err("");setTimeout(()=>go(2),700)}
+
+/* ---------- Koreksi ---------- */
+function renderConds(){const el=$("#conds");el.innerHTML="";const has=Object.keys(score).length>0;
+$("#s2lead").textContent=has?"Ini perkiraan dari pindaimu. Ketuk untuk menyalakan atau mematikan. Tambahkan kondisi yang kamu alami tapi belum terdeteksi, misalnya jerawat.":"Pilih semua kondisi yang kamu alami saat ini.";
+Object.keys(NAMES).forEach(k=>{const b=document.createElement("button");b.className="cond";b.setAttribute("aria-pressed",sel.has(k));
+const s=score[k],det=has&&s>=42;
+b.innerHTML=`<span class="box">${sel.has(k)?"✓":""}</span><span><b>${NAMES[k]}</b> ${has?(det?'<span class="tag">Terdeteksi</span>':'<span class="tag no">Tidak terdeteksi</span>'):""}</span><small>${DESC[k]}${has&&!det&&!sel.has(k)?". Ketuk jika kamu merasa mengalaminya.":""}</small>${has?`<span class="bar"><i style="width:${s}%"></i></span>`:""}`;
+b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);renderConds()};el.appendChild(b)});
+$("#mk").disabled=sel.size===0;$("#mk").onclick=()=>go(3)}
+
+/* ---------- Basis pengetahuan perawatan ---------- */
+const PRI=["sensitif","jerawat","berminyak","pori","noda","kusam","kering"];
+const K={
+sensitif:{am:"Serum centella asiatica atau panthenol untuk menenangkan",A:"Azelaic acid 10% atau krim ceramide + centella (tanpa asam kuat)",B:"Masker kain polos berbahan air mawar atau aloe vera tanpa pewangi",mask:"Masker menenangkan (aloe/centella) 10 menit",moist:"krim ceramide tanpa pewangi",lt:"Utamakan perbaikan skin barrier: pembersih sangat lembut, ceramide, centella. Perkenalkan bahan aktif satu per satu, mulai 1x seminggu."},
+jerawat:{am:"Niacinamide 4–5% untuk meredam kemerahan dan mengatur minyak",A:"Salicylic acid (BHA) 0,5–2% tipis di seluruh area berjerawat",B:"Benzoyl peroxide 2,5% atau sulfur hanya sebagai totol di jerawat meradang",mask:"Masker clay 10 menit di area T-zone dan dagu",moist:"gel moisturizer non-comedogenic",lt:"BHA 2–3x seminggu, totol jerawat meradang, niacinamide tiap pagi. Jika setelah 8 minggu tidak membaik, tanya dokter kulit tentang retinoid atau antibiotik topikal."},
+berminyak:{am:"Niacinamide 5% untuk mengontrol minyak",A:"BHA (salicylic acid) 1–2% untuk membersihkan pori",B:"Toner atau essence ringan berbasis zinc/niacinamide",mask:"Masker clay atau charcoal 10 menit, maksimal 1x",moist:"gel atau lotion oil-free (jangan dilewatkan, kulit yang dehidrasi malah memproduksi lebih banyak minyak)",lt:"Pembersih gel 2x sehari, jangan cuci muka lebih dari 3x, moisturizer ringan tetap wajib, sunscreen gel atau fluid."},
+pori:{am:"Niacinamide 5% untuk memperhalus tampilan pori",A:"BHA 2% untuk melarutkan sumbatan komedo",B:"Retinol 0,1–0,3% (hanya jika kulit sudah terbiasa, mulai 1x seminggu)",mask:"Masker clay lembut 10 menit",moist:"gel ringan non-comedogenic",lt:"Double cleansing malam, BHA 2–3x seminggu, retinoid setelah kulit toleran. Jangan memencet atau memakai strip komedo."},
+noda:{am:"Vitamin C 10–15% atau alpha arbutin 2% untuk meratakan warna",A:"Azelaic acid 10% atau niacinamide 5% di area noda",B:"AHA lembut (mandelic atau lactic acid 5–8%)",mask:"Masker pencerah lembut (niacinamide/vitamin C)",moist:"pelembap ringan dengan niacinamide",lt:"Noda hanya memudar jika dilindungi dari matahari: sunscreen SPF 30–50 wajib tiap hari dan di-reapply. Butuh 8–12 minggu untuk terlihat."},
+kusam:{am:"Vitamin C 10–15% (L-ascorbic acid atau turunannya)",A:"AHA lactic atau mandelic acid 5–8% untuk mengangkat sel kulit mati",B:"Serum niacinamide atau alpha arbutin",mask:"Masker hidrasi atau enzim pepaya lembut, 10 menit",moist:"pelembap dengan humectant (hyaluronic acid, gliserin)",lt:"Vitamin C pagi, AHA 1–2x seminggu, tidur cukup dan minum air. Kusam sering akibat sel kulit mati dan dehidrasi, bukan hanya warna kulit."},
+kering:{am:"Hyaluronic acid pada kulit yang masih lembap",A:"Serum humectant + ceramide (tanpa eksfoliasi)",B:"Lapisan tipis petrolatum atau balm di area sangat kering (teknik slugging)",mask:"Masker hidrasi atau sleeping mask",moist:"krim kaya dengan ceramide, shea butter atau squalane",lt:"Pembersih tanpa sulfat, air hangat (bukan panas), pelembap 2x sehari, eksfoliasi maksimal 1x seminggu."}};
+
+function order(){return PRI.filter(k=>sel.has(k))}
+function prep(){if(!sel.size)return;renderPlan();renderLong();document.body.classList.add("printall");document.querySelectorAll("#s3 details,#s4 details").forEach(d=>d.open=true);$("#ph").textContent="Kondisi: "+order().map(k=>NAMES[k]).join(", ")+" · "+new Date().toLocaleDateString("id-ID")}
+function unprep(){document.body.classList.remove("printall")}
+window.addEventListener("beforeprint",prep);window.addEventListener("afterprint",unprep);
+function savePdf(){if(location.protocol==="file:"){window.print()}else{document.querySelectorAll(".pdftip").forEach(e=>e.hidden=false)}}
+function lst(a){return"<ul>"+a.map(x=>`<li>${x}</li>`).join("")+"</ul>"}
+function day(t,pg,ml,nt){return `<details ${t.startsWith("Hari 1")?"open":""}><summary>${t}</summary><div><div class="cols"><div><h3>Pagi</h3>${lst(pg)}</div><div><h3>Malam</h3>${lst(ml)}</div></div><p class="note" style="background:var(--soft)">${nt}</p></div></details>`}
+
+function renderPlan(){const o=order(),p=K[o[0]],q=K[o[1]||o[0]];const sens=sel.has("sensitif");
+$("#planlead").innerHTML=o.map(k=>`<span class="pill">${NAMES[k]}</span>`).join("")+`<br>Fokus utama minggu ini: <b>${NAMES[o[0]]}</b>. ${sens?"Karena kulitmu sensitif, bahan aktif kuat sengaja dihindari dulu.":"Bahan aktif diperkenalkan bertahap agar kulit tidak iritasi."}`;
+const cl="Cuci muka dengan pembersih lembut (pH 5–6), pijat 30 detik, bilas air suhu ruang",moi=`Pelembap: ${p.moist}`,spf="Sunscreen SPF 30–50 PA+++ sebanyak dua ruas jari, ulangi tiap 3–4 jam jika di luar ruangan",dc="Hapus sunscreen: micellar water atau cleansing balm, lalu cuci muka dengan pembersih lembut";
+const A=sens?K.sensitif.A:p.A,B=sens?K.sensitif.B:(o[1]?q.A:p.B);
+$("#plan").innerHTML=
+day("Hari 1 · Adaptasi",[cl,moi,spf],[dc,moi],"Belum ada bahan aktif. Tujuannya mengenali baseline kulitmu. Ambil foto tanpa filter di cahaya yang sama sebagai pembanding hari ke-7. Jangan memencet jerawat.")+
+day("Hari 2 · Perkenalan serum pagi",[cl,p.am,moi,spf],[dc,moi],"Pakai serum pagi hanya di sebagian kecil rahang dulu sebelum seluruh wajah. Rasa hangat ringan wajar, perih tajam atau gatal berarti hentikan.")+
+day("Hari 3 · Bahan aktif malam pertama",[cl,p.am,moi,spf],[dc,"Tunggu wajah kering penuh (±1 menit)",A+". Cukup 1 lapis tipis",moi],"Pakai porsi sebesar kacang polong untuk seluruh wajah. Hindari area sekitar mata dan sudut hidung. Kulit sedikit mengelupas ringan itu normal.")+
+day("Hari 4 · Pemulihan",[cl,"Serum hyaluronic acid pada wajah lembap",moi,spf],[dc,"Serum humectant atau centella",K.kering.moist.replace(/^/,"Pelembap: ")],"Hari istirahat bahan aktif agar skin barrier pulih. Skin barrier yang sehat membuat produk berikutnya bekerja lebih baik.")+
+day("Hari 5 · Bahan aktif malam kedua",[cl,p.am,moi,spf],[dc,"Tunggu wajah kering penuh",B,moi],"Ini langkah kedua yang berbeda dari hari 3. Jangan memakai dua bahan aktif kuat sekaligus dalam satu malam.")+
+day("Hari 6 · Masker & hidrasi",[cl,p.am,moi,spf],[dc,p.mask+" (pakai selagi sorenya atau sebelum langkah malam)","Serum hidrasi lalu "+moi.toLowerCase()],"Jadikan malam ini waktu relaksasi. Ganti sarung bantal dan bersihkan layar HP yang menempel ke wajah.")+
+day("Hari 7 · Evaluasi",[cl,moi,spf],[dc,moi],`Ambil foto lagi dan bandingkan dengan hari 1. Tanyakan: apakah wajah lebih nyaman, ada perih atau kemerahan baru? Jika iritasi, kurangi bahan aktif jadi 1x seminggu. Jika nyaman, lanjut ke rutinitas jangka panjang. Hindari: ${sel.has("kering")||sens?"scrub kasar, air panas, produk berpewangi":"scrub kasar, memencet jerawat, mencampur banyak bahan aktif"}.`)}
+
+function renderLong(){const o=order(),sens=sel.has("sensitif");const p=K[o[0]];
+$("#long").innerHTML=
+`<div class="card"><h3>Fokus untuk kondisimu</h3>${lst(o.map(k=>`<b>${NAMES[k]}:</b> ${K[k].lt}`))}</div>`+
+`<details open><summary>Rutinitas harian</summary><div><div class="cols"><div><h3>Pagi (3–4 langkah)</h3>${lst(["Pembersih lembut (atau cukup air jika kulit kering)",p.am,"Pelembap: "+p.moist,"Sunscreen SPF 30–50, wajib setiap hari termasuk saat mendung"])}</div><div><h3>Malam (3–4 langkah)</h3>${lst(["Hapus sunscreen dan makeup (double cleansing)","Pembersih lembut","Bahan aktif sesuai jadwal mingguan","Pelembap yang memperkuat skin barrier"])}</div></div></div></details>`+
+`<details><summary>Jadwal bahan aktif mingguan</summary><div>${lst(sens?["Minggu 1–4: hanya perawatan menenangkan, tanpa asam kuat","Minggu 5+: coba azelaic acid 1–2x seminggu","Naikkan frekuensi hanya jika tidak ada perih selama 2 minggu"]:["Minggu 1–2: bahan aktif 2x seminggu (selang satu hari)","Minggu 3–4: 3x seminggu jika kulit nyaman","Setelah 4 minggu: pertahankan 3x seminggu, jangan naik lagi","Retinol (opsional): mulai 1x seminggu, malam hari, naikkan perlahan, jangan digabung dengan AHA/BHA di malam yang sama","Pakai AHA atau BHA, bukan keduanya sekaligus, di malam berbeda"])}</div></details>`+
+`<details><summary>Evaluasi bulanan</summary><div>${lst(["Foto di cahaya yang sama setiap 2 minggu","Ganti atau tambah satu produk saja per 2–4 minggu supaya penyebab iritasi mudah dilacak","Tes tempel (patch test) di belakang telinga 24 jam untuk produk baru","Cek tanggal kedaluwarsa dan ganti produk yang berubah bau atau warna","Naikkan kekuatan hanya jika kulit sudah nyaman, bukan saat penasaran"])}</div></details>`+
+`<details><summary>Kebiasaan yang mendukung kulit</summary><div>${lst(["Tidur 7–8 jam: perbaikan kulit terjadi saat tidur","Minum air cukup dan perbanyak sayur, buah, protein; kurangi gula dan makanan sangat berminyak jika kamu merasa memicu jerawat","Ganti sarung bantal tiap 3–4 hari dan handuk wajah tiap 2–3 hari","Jangan menyentuh atau memencet wajah, bersihkan layar HP","Kelola stres (olahraga ringan, jeda layar) karena stres memicu minyak dan jerawat","Gunakan topi atau payung saat di bawah matahari tropis"])}</div></details>`+
+`<details><summary>Apa yang realistis diharapkan</summary><div>${lst(["Minggu 1–2: kulit beradaptasi, mungkin ada purging ringan (jerawat kecil muncul sementara)","Minggu 4–6: minyak lebih terkontrol, tekstur mulai halus","Minggu 8–12: jerawat berkurang jelas, kusam dan noda mulai memudar","Bulan 6+: hasil stabil jika rutinitas dan sunscreen konsisten"])}</div></details>`+
+`<details><summary>Kapan harus ke dokter kulit</summary><div>${lst(["Jerawat nyeri, besar, berisi dalam (nodul atau kista), atau meninggalkan bekas dalam","Tidak ada perbaikan setelah 8–12 minggu perawatan konsisten","Ruam, bengkak, kulit melepuh atau gatal berat setelah memakai produk","Kemerahan permanen, kulit menebal, atau tahi lalat yang berubah bentuk"])}<p>Untuk obat resep (retinoid, antibiotik, isotretinoin), selalu lewat dokter, terutama jika sedang hamil atau menyusui.</p></div></details>`}
+</script>
+</body>
+</html>
